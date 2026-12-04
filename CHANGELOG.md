@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.1.1 — 4 dicembre 2026
+- Legende dei grafici a linee: la voce "Totale" ora è tratteggiata come la sua linea (Previsioni e Conti). Le voci di legenda accettano `dash: true` in `legendHTML()`.
+
 ## v0.1.0 — 4 dicembre 2026 · Prima versione
 
 **Decisioni prese**

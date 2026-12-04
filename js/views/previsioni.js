@@ -72,7 +72,7 @@ export function render(root) {
         <p class="muted">Saldo a fine mese. ${scOf(focus).includiBudget === 'No' ? 'Spese variabili escluse.' : 'Include le spese variabili stimate dal budget.'}</p></div></header>
       ${selected.length > 1
         ? legendHTML(selected.map((n, i) => ({ label: n, color: colorOf(n, names.indexOf(n)) })), 'line')
-        : legendHTML([{ label: 'Liquidità', color: colLiq }, { label: 'Risparmi', color: colRis }, { label: 'Totale', color: t.text2 }], 'line')}
+        : legendHTML([{ label: 'Liquidità', color: colLiq }, { label: 'Risparmi', color: colRis }, { label: 'Totale', color: t.text2, dash: true }], 'line')}
       <div class="chart-box tall"><canvas id="ch-fc"></canvas></div>
     </article>
 

@@ -170,6 +170,7 @@ export function lines(canvas, { labels, series, zeroLine = true }) {
 // ---------------------------------------------------------------------
 // Legenda HTML (rettangolo per barre/aree, trattino per linee)
 // ---------------------------------------------------------------------
+// Una voce con `dash: true` mostra il trattino tratteggiato, come la linea del grafico.
 export function legendHTML(items, kind = 'rect') {
-  return `<ul class="legend">${items.map((i) => `<li><span class="key key-${kind}" style="--c:${i.color}"></span>${esc(i.label)}</li>`).join('')}</ul>`;
+  return `<ul class="legend">${items.map((i) => `<li><span class="key key-${kind}${i.dash ? ' key-dash' : ''}" style="--c:${i.color}"></span>${esc(i.label)}</li>`).join('')}</ul>`;
 }

@@ -162,7 +162,9 @@ main.is-loading { opacity: .6; }
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 .key { display: inline-block; background: var(--c); }
 .key-rect { width: 10px; height: 10px; border-radius: 3px; }
-.key-line { width: 16px; height: 2px; border-radius: 2px; }
+.key-line { width: 18px; height: 2px; border-radius: 2px; }
+/* stesso ritmo del tratteggio nel grafico: 5px pieno, 4px vuoto */
+.key-line.key-dash { background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 9px); border-radius: 0; }
 
 /* liste */
 .list { list-style: none; margin: 0; padding: 0; }

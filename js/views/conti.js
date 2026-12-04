@@ -44,7 +44,7 @@ export function render(root) {
     <article class="card span-2-lg">
       <header class="card-head"><div><h2>Andamento nel tempo</h2><p class="muted">Saldo a fine mese: ultimo saldo rilevato + movimenti successivi</p></div>
         <div class="segmented small">${[12, 24, 36].map((n) => `<button data-span="${n}" aria-pressed="${span === n}">${n} mesi</button>`).join('')}</div></header>
-      ${legendHTML([{ label: 'Liquidità', color: colLiq }, { label: 'Risparmi', color: colRis }, { label: 'Totale', color: colTot }], 'line')}
+      ${legendHTML([{ label: 'Liquidità', color: colLiq }, { label: 'Risparmi', color: colRis }, { label: 'Totale', color: colTot, dash: true }], 'line')}
       <div class="chart-box tall">${hist.length ? '<canvas id="ch-bal"></canvas>' : emptyState('Ancora nessuno storico', 'Lo storico si costruisce aggiornando i saldi nel tempo.')}</div>
     </article>
     <article class="card span-2-lg">
