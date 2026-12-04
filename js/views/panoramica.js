@@ -5,7 +5,7 @@ import { store } from '../store.js';
 import * as C from '../calc.js';
 import { stackedBars, legendHTML, theme } from '../charts.js';
 import { money, money0, monthLabel, thisMonth, addMonths, monthRange, dateShort, esc, pct, sum } from '../utils.js';
-import { editMovimento, payOccurrence } from '../forms.js';
+import { editMovimento, payOccurrence, receiveOccurrence, markAllPaid } from '../forms.js';
 import { statusPill, emptyState } from '../ui.js';
 
 export const title = 'Panoramica';
@@ -28,8 +28,11 @@ export function render(root) {
   const byMonth = C.totalsByMonthCategory(d, months);
   const avg = sum(months.slice(0, -1), (m) => sum(Object.values(byMonth[m]))) / Math.max(1, months.length - 1);
   const next = C.upcoming(d, scenario, 30);
+  const overdue = C.overdueExpenses(d, scenario);
 
   root.innerHTML = `
+  ${overdue.length ? `<p class="note"><span>Hai <strong>${overdue.length}</strong> spese pianificate con data passata non ancora segnate come pagate (${money0(sum(overdue, (o) => o.importo))}).</span>
+    <button class="btn btn-small btn-primary" data-pay-all>✓ Segna pagate tutte</button></p>` : ''}
   <section class="kpis">
     <article class="kpi">
       <h3>Liquidità</h3>
@@ -69,7 +72,7 @@ export function render(root) {
           <div class="row-main"><span class="row-title">${esc(o.plan.descrizione)}</span>
           <span class="row-sub">${dateShort(o.date)} · ${esc(o.plan.categoria)}</span></div>
           <div class="row-end"><span class="amount ${o.plan.tipo === 'Entrata' ? 'pos' : ''}">${o.plan.tipo === 'Entrata' ? '+' : ''}${money(o.importo)}</span>
-          ${statusPill(o.status)}<button class="btn btn-small" data-pay="${i}">Segna pagato</button></div>
+          ${statusPill(o.status)}<button class="btn btn-small" data-pay="${i}">${o.plan.tipo === 'Entrata' ? 'Segna ricevuta' : 'Segna pagato'}</button></div>
         </li>`).join('')}</ul>` : emptyState('Nessuna scadenza', 'Aggiungi spese ed entrate ricorrenti nella sezione Previsioni.')}
     </article>
 
@@ -85,17 +88,21 @@ export function render(root) {
     onClick: (i) => { location.hash = `#/mese/${months[i]}`; },
   });
 
-  root.querySelectorAll('[data-pay]').forEach((b) => b.addEventListener('click', () => payOccurrence(next[Number(b.dataset.pay)])));
+  root.querySelectorAll('[data-pay]').forEach((b) => b.addEventListener('click', () => {
+    const o = next[Number(b.dataset.pay)];
+    (o.plan.tipo === 'Entrata' ? receiveOccurrence : payOccurrence)(o);
+  }));
+  root.querySelector('[data-pay-all]')?.addEventListener('click', () => markAllPaid(overdue));
   root.querySelector('[data-new]')?.addEventListener('click', () => editMovimento());
-  root.querySelectorAll('[data-mov]').forEach((b) => b.addEventListener('click', () => editMovimento(d.Movimenti.find((m) => m.id === b.dataset.mov))));
+  root.querySelectorAll('[data-mov]').forEach((b) => b.addEventListener('click', () => editMovimento(C.allMovements(d).find((m) => m.id === b.dataset.mov))));
 }
 
 function lastMovs(d) {
-  const list = [...d.Movimenti].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 6);
+  const list = [...C.allMovements(d)].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 6);
   if (!list.length) return emptyState('Ancora nessun movimento', 'Registra la tua prima spesa con il pulsante "+ Nuovo".');
   return `<ul class="list">${list.map((m) => `
     <li class="row clickable" data-mov="${esc(m.id)}" tabindex="0">
-      <div class="row-main"><span class="row-title">${esc(m.descrizione)}</span><span class="row-sub">${dateShort(m.data)} · ${esc(m.categoria)}</span></div>
+      <div class="row-main"><span class="row-title">${esc(m.descrizione)}${m.auto ? ' <span class="tag">automatica</span>' : ''}</span><span class="row-sub">${dateShort(m.data)} · ${esc(m.categoria)}</span></div>
       <span class="amount ${m.tipo === 'Entrata' ? 'pos' : ''}">${m.tipo === 'Entrata' ? '+' : '−'}${money(m.importo)}</span>
     </li>`).join('')}</ul>`;
 }

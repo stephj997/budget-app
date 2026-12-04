@@ -80,7 +80,8 @@ export function stackedBars(canvas, { labels, series, onClick }) {
     options: {
       ...base(t),
       interaction: { mode: 'index', intersect: false },
-      scales: { x: xAxis(t, { stacked: true }), y: yAxis(t, { stacked: true }) },
+      // senza dati l'asse andrebbe da 0 a 1 con etichette ripetute: fissiamo un minimo sensato
+      scales: { x: xAxis(t, { stacked: true }), y: yAxis(t, { stacked: true, beginAtZero: true, suggestedMax: series.some((s) => s.data.some((v) => v > 0)) ? undefined : 1000 }) },
       onClick: onClick ? (_, els) => { if (els[0]) onClick(els[0].index); } : undefined,
       plugins: {
         ...base(t).plugins,

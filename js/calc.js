@@ -55,6 +55,9 @@ export function occurrenceInMonth(plan, month) {
   return date;
 }
 
+/** Stati che significano "già avvenuto": non vanno più contati come futuri. */
+export const DONE = new Set(['pagato', 'ricevuto', 'auto']);
+
 /** Tutte le scadenze di un mese per uno scenario, con lo stato di pagamento. */
 export function monthSchedule(data, month, scenario) {
   const today = todayISO();
@@ -66,8 +69,13 @@ export function monthSchedule(data, month, scenario) {
       if (!date) return null;
       const paid = movs.filter((m) => m.pianificataId === plan.id && monthOf(m.data) === month);
       const paidAmount = sum(paid, (m) => m.importo);
-      const status = paid.length ? 'pagato' : date < today ? 'scaduto' : 'previsto';
-      return { plan, date, importo: Number(plan.importo) || 0, paid, paidAmount, delta: paid.length ? paidAmount - plan.importo : 0, status };
+      const isIncome = plan.tipo === 'Entrata';
+      // Spese:   pagato | scaduto (data passata, non pagata) | previsto
+      // Entrate: ricevuto (registrata) | auto (data passata: considerata ricevuta) | atteso (futura)
+      let status;
+      if (isIncome) status = paid.length ? 'ricevuto' : date <= today ? 'auto' : 'atteso';
+      else status = paid.length ? 'pagato' : date < today ? 'scaduto' : 'previsto';
+      return { plan, date, importo: Number(plan.importo) || 0, paid, paidAmount, delta: paid.length ? paidAmount - plan.importo : 0, status, done: DONE.has(status) };
     })
     .filter(Boolean)
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -80,7 +88,63 @@ export function upcoming(data, scenario, days = 30) {
   const lim = toISO(limit);
   const months = monthRange(addMonths(thisMonth(), -1), monthOf(lim));
   return months.flatMap((m) => monthSchedule(data, m, scenario))
-    .filter((o) => o.status !== 'pagato' && o.date <= lim && (o.date >= today || monthOf(o.date) === thisMonth()));
+    .filter((o) => !o.done && o.date <= lim && (o.date >= today || monthOf(o.date) === thisMonth()));
+}
+
+/** Tutte le spese pianificate con data passata e non ancora segnate come pagate. */
+export function overdueExpenses(data, scenario) {
+  const start = trackingStart(data);
+  const plans = (data.Pianificate || []).filter((p) => p.tipo !== 'Entrata' && p.dataInizio);
+  if (!plans.length) return [];
+  let from = plans.map((p) => monthOf(p.dataInizio)).sort()[0];
+  if (start && monthOf(start) > from) from = monthOf(start);
+  // ciò che è precedente all'inizio del monitoraggio non conta come "scaduto"
+  return monthRange(from, thisMonth()).flatMap((m) => monthSchedule(data, m, scenario)).filter((o) => o.status === 'scaduto' && (!start || o.date >= start));
+}
+
+// =====================================================================
+// ENTRATE AUTOMATICHE
+// Le entrate pianificate con data già passata si considerano ricevute anche
+// se non le hai registrate: l'app crea dei movimenti "virtuali" (non scritti
+// nel foglio) che contano nei totali e nei saldi. Se registri il movimento
+// vero (collegato alla voce), quello virtuale sparisce da solo.
+// =====================================================================
+
+/** Data da cui inizi a tenere traccia: il primo movimento o il primo saldo rilevato. */
+export function trackingStart(data) {
+  const dates = [...(data.Movimenti || []).map((m) => m.data), ...(data.Saldi || []).map((s) => s.data)].filter(Boolean).sort();
+  return dates[0] || null;
+}
+
+const autoCache = new WeakMap();
+export function autoIncomes(data) {
+  const hit = autoCache.get(data);
+  if (hit && hit.version === data.__version && hit.today === todayISO()) return hit.list;
+  const today = todayISO();
+  const start = trackingStart(data);
+  const scenario = principalScenario(data);
+  const linked = new Set((data.Movimenti || []).filter((m) => m.pianificataId).map((m) => `${m.pianificataId}|${monthOf(m.data)}`));
+  const list = [];
+  if (start) {
+    (data.Pianificate || []).filter((p) => p.tipo === 'Entrata' && p.dataInizio && isActivePlan(p) && inScenario(p.scenari, scenario)).forEach((p) => {
+      const from = monthOf(p.dataInizio) > monthOf(start) ? monthOf(p.dataInizio) : monthOf(start);
+      if (from > thisMonth()) return;
+      monthRange(from, thisMonth()).forEach((m) => {
+        const date = occurrenceInMonth(p, m);
+        if (!date || date > today || date < start || linked.has(`${p.id}|${m}`)) return;
+        list.push({ id: `auto-${p.id}-${m}`, auto: true, data: date, dataAddebito: '', descrizione: p.descrizione, tipo: 'Entrata',
+          categoria: p.categoria, sottocategoria: p.sottocategoria || '', importo: Number(p.importo) || 0, conto: p.conto || '', pianificataId: p.id, note: '' });
+      });
+    });
+  }
+  autoCache.set(data, { version: data.__version, today, list });
+  return list;
+}
+
+/** Movimenti registrati + entrate automatiche. Usato per totali e saldi. */
+export function allMovements(data) {
+  const auto = autoIncomes(data);
+  return auto.length ? [...(data.Movimenti || []), ...auto] : (data.Movimenti || []);
 }
 
 // =====================================================================
@@ -126,7 +190,7 @@ export function themed(hex, theme) {
 /** { "2026-11": { "Ristoranti": 230, ... }, ... } */
 export function totalsByMonthCategory(data, months, tipo = 'Spesa') {
   const out = Object.fromEntries(months.map((m) => [m, {}]));
-  (data.Movimenti || []).forEach((mv) => {
+  allMovements(data).forEach((mv) => {
     if (mv.tipo !== tipo) return;
     const m = monthOf(mv.data);
     if (!out[m]) return;
@@ -136,7 +200,7 @@ export function totalsByMonthCategory(data, months, tipo = 'Spesa') {
 }
 
 export function monthTotals(data, month) {
-  const movs = (data.Movimenti || []).filter((m) => monthOf(m.data) === month);
+  const movs = allMovements(data).filter((m) => monthOf(m.data) === month);
   return {
     spese: sum(movs.filter((m) => m.tipo === 'Spesa'), (m) => m.importo),
     entrate: sum(movs.filter((m) => m.tipo === 'Entrata'), (m) => m.importo),
@@ -182,7 +246,7 @@ export function balanceAt(data, conto, dateISO) {
   if (!snaps.length) return null;
   const snap = snaps[0];
   const def = defaultAccount(data);
-  const delta = sum((data.Movimenti || []).filter((m) => (m.conto || def) === conto && effDate(m) > snap.data && effDate(m) <= dateISO),
+  const delta = sum(allMovements(data).filter((m) => (m.conto || def) === conto && effDate(m) > snap.data && effDate(m) <= dateISO),
     (m) => (m.tipo === 'Entrata' ? 1 : -1) * (Number(m.importo) || 0));
   return { saldo: Number(snap.saldo) + delta, rilevato: snap.data, saldoRilevato: Number(snap.saldo), variazione: delta };
 }
@@ -252,7 +316,7 @@ export function forecast(data, scenarioName, horizon = 24) {
   for (let i = 0; i < horizon; i++) {
     const m = addMonths(cur, i);
     const schedule = monthSchedule(data, m, scenarioName);
-    const due = i === 0 ? schedule.filter((o) => o.status !== 'pagato') : schedule;
+    const due = i === 0 ? schedule.filter((o) => !o.done) : schedule;
 
     let entrate = 0, spese = 0, variabili = 0, interessi = 0;
     due.forEach((o) => {

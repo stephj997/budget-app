@@ -21,7 +21,11 @@ export const store = {
   error: null,
 
   subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
-  emit() { listeners.forEach((fn) => fn()); },
+  emit() {
+    // il "numero di versione" dice ai calcoli in cache che i dati sono cambiati
+    this.data.__version = (this.data.__version || 0) + 1;
+    listeners.forEach((fn) => fn());
+  },
 
   /** Sceglie il motore: foglio se c'è un collegamento salvato, altrimenti demo. */
   init() {
@@ -54,6 +58,15 @@ export const store = {
     this.emit();
     await this.sync(() => this.backend.create(sheet, rec));
     return rec;
+  },
+
+  /** Più righe in un colpo: compaiono subito tutte, poi si salvano una alla volta nel foglio. */
+  async createMany(sheet, records) {
+    const recs = records.map((r) => ({ id: newId(), ...r }));
+    this.data[sheet].push(...recs);
+    this.emit();
+    await this.sync(async () => { for (const r of recs) await this.backend.create(sheet, r); });
+    return recs;
   },
 
   async update(sheet, record) {

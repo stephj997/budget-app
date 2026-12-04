@@ -84,6 +84,12 @@ Visto che i giroconti non si registrano, aggiorna i saldi una volta al mese: il 
 ### Spese previste e pagate
 Ogni voce pianificata genera le sue scadenze (es. *Bimestrale dal 20/01* → 20 gen, 20 mar, 20 mag…). Una scadenza è **pagata** se esiste un movimento collegato a quella voce (colonna *ID pianificata*) nello stesso mese. "Segna pagato" crea proprio quel movimento.
 
+- **Spese**: *Da pagare* → *Scaduto* (data passata) → *Pagato*. "Segna pagate le scadute" registra in un colpo tutte le spese scadute, con data e importo previsti. Le scadenze precedenti all'inizio del monitoraggio (primo movimento o primo saldo rilevato) vengono ignorate.
+- **Entrate**: con data passata sono *Ricevute · auto* senza fare nulla; future sono *In arrivo* e puoi segnarle *Ricevute* se arrivano prima.
+
+### Entrate automatiche (movimenti "virtuali")
+Un'entrata pianificata dello scenario principale, con data già passata e senza movimento collegato, diventa un **movimento virtuale**: conta nei totali, nei grafici e nei saldi, ma **non viene scritto nel foglio**. Se l'importo reale è diverso, premi *Correggi*: registri il movimento vero e quello virtuale sparisce. Sono virtuali e non scritti per due motivi: nessuna scrittura "nascosta" ogni volta che apri l'app, e nessun doppione se apri l'app da due dispositivi insieme.
+
 ### Previsioni
 Per ogni mese dell'orizzonte, partendo dai saldi di oggi:
 ```

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.0 — 4 dicembre 2026 · Scadenze passate ed entrate
+- **Segna pagate in un clic**: in *Mese* il pulsante "✓ Segna pagate le scadute" registra tutte le spese scadute del mese; un avviso (anche in *Panoramica*) permette di segnare insieme quelle di tutti i mesi. Prima di procedere chiede conferma con numero e totale.
+- **Entrate senza "pagato"**: le entrate pianificate con data passata contano automaticamente come ricevute (stato *Ricevuta · auto*), senza scrivere nulla nel foglio. Quelle future sono *In arrivo* e si possono segnare *Ricevute* in anticipo. *Correggi* registra l'importo effettivo se diverso.
+- Colonna "Pagato" rinominata "Effettivo"; il riquadro Entrate mostra quante sono già ricevute.
+- Le scadenze precedenti all'inizio del monitoraggio (primo movimento o saldo) non vengono più segnalate.
+- Grafico delle spese senza dati: asse verticale leggibile.
+
 ## v0.1.1 — 4 dicembre 2026
 - Legende dei grafici a linee: la voce "Totale" ora è tratteggiata come la sua linea (Previsioni e Conti). Le voci di legenda accettano `dash: true` in `legendHTML()`.
 

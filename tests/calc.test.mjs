@@ -3,7 +3,7 @@
  * Non serve il browser: verificano solo che i numeri tornino.
  */
 import assert from 'node:assert/strict';
-import { occurrenceInMonth, inScenario, budgetFor, balanceAt, forecast, monthSchedule } from '../js/calc.js';
+import { occurrenceInMonth, inScenario, budgetFor, balanceAt, forecast, monthSchedule, monthTotals, overdueExpenses, currentBalances } from '../js/calc.js';
 import { buildDemoData } from '../js/demo-data.js';
 import { thisMonth, addMonths } from '../js/utils.js';
 
@@ -87,8 +87,44 @@ test('mese corrente: le voci già pagate non vengono contate di nuovo', () => {
   const data = buildDemoData();
   const sched = monthSchedule(data, thisMonth(), 'Base');
   const f = forecast(data, 'Base', 1);
-  const unpaid = sched.filter((o) => o.status !== 'pagato');
+  const unpaid = sched.filter((o) => !o.done);
   assert.equal(f.rows[0].eventi.length, unpaid.length);
+});
+
+test('entrate passate non registrate contano come ricevute (automatiche)', () => {
+  const m0 = addMonths(thisMonth(), -1);
+  const data = {
+    Scenari: [{ nome: 'Base', principale: 'Sì' }],
+    Conti: [{ nome: 'CC', tipo: 'Liquidità' }],
+    Saldi: [{ conto: 'CC', data: `${addMonths(m0, -1)}-28`, saldo: 100 }],
+    Movimenti: [],
+    Pianificate: [
+      { id: 's', descrizione: 'Stipendio', tipo: 'Entrata', categoria: 'Stipendio', importo: 2000, frequenza: 'Mensile', giorno: 1, dataInizio: `${m0}-01`, scenari: 'Tutti' },
+      { id: 'x', descrizione: 'Ipotesi', tipo: 'Entrata', categoria: 'Altro', importo: 999, frequenza: 'Mensile', giorno: 1, dataInizio: `${m0}-01`, scenari: 'Altro scenario' },
+    ],
+  };
+  assert.equal(monthTotals(data, m0).entrate, 2000, 'stipendio del mese scorso conteggiato');
+  assert.equal(monthSchedule(data, m0, 'Base').find((o) => o.plan.id === 's').status, 'auto');
+  assert.equal(currentBalances(data)[0].saldo, 100 + 2000 * 2, 'saldo include i due stipendi passati');
+  // registrando il movimento vero collegato, quello automatico sparisce
+  data.Movimenti.push({ id: 'r', data: `${m0}-02`, tipo: 'Entrata', categoria: 'Stipendio', importo: 2100, conto: 'CC', pianificataId: 's' });
+  data.__version = 1;
+  assert.equal(monthTotals(data, m0).entrate, 2100);
+  assert.equal(monthSchedule(data, m0, 'Base').find((o) => o.plan.id === 's').status, 'ricevuto');
+});
+
+test('spese scadute: elenco di tutte quelle passate non pagate', () => {
+  const m0 = addMonths(thisMonth(), -2);
+  const data = {
+    Scenari: [{ nome: 'Base', principale: 'Sì' }],
+    Saldi: [{ conto: 'CC', data: `${m0}-01`, saldo: 0 }],
+    Movimenti: [{ id: 'p', data: `${addMonths(m0, 1)}-01`, tipo: 'Spesa', importo: 800, pianificataId: 'a' }],
+    Pianificate: [{ id: 'a', descrizione: 'Affitto', tipo: 'Spesa', categoria: 'Casa', importo: 800, frequenza: 'Mensile', giorno: 1, dataInizio: `${m0}-01`, scenari: 'Tutti' }],
+  };
+  const od = overdueExpenses(data, 'Base');
+  // mese m0 non pagato, mese m0+1 pagato, mese corrente: il giorno 1 è passato (o è oggi) → scaduto solo se prima di oggi
+  assert.ok(od.some((o) => o.date === `${m0}-01`));
+  assert.ok(!od.some((o) => o.date === `${addMonths(m0, 1)}-01`));
 });
 
 console.log(`\n${passed} test superati`);

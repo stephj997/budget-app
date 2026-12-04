@@ -24,13 +24,13 @@ export function toast(msg, kind = 'info') {
 // ---------------------------------------------------------------------
 // Finestra di conferma
 // ---------------------------------------------------------------------
-export function confirmDialog(message, okLabel = 'Elimina') {
+export function confirmDialog(message, okLabel = 'Elimina', kind = 'danger') {
   return new Promise((resolve) => {
     const dlg = document.createElement('dialog');
     dlg.className = 'modal modal-small';
     dlg.innerHTML = `<form method="dialog"><p class="confirm-msg"></p>
       <div class="modal-actions"><button value="no" class="btn btn-ghost">Annulla</button>
-      <button value="yes" class="btn btn-danger">${esc(okLabel)}</button></div></form>`;
+      <button value="yes" class="btn btn-${kind === 'danger' ? 'danger' : 'primary'}">${esc(okLabel)}</button></div></form>`;
     dlg.querySelector('.confirm-msg').textContent = message;
     document.body.appendChild(dlg);
     dlg.addEventListener('close', () => { resolve(dlg.returnValue === 'yes'); dlg.remove(); });
@@ -198,7 +198,10 @@ export function progressBar(ratio, { over = false } = {}) {
 }
 
 export function statusPill(status) {
-  const map = { pagato: ['ok', '✓', 'Pagato'], scaduto: ['warn', '!', 'Scaduto'], previsto: ['neutral', '○', 'Da pagare'] };
+  const map = {
+    pagato: ['ok', '✓', 'Pagato'], scaduto: ['warn', '!', 'Scaduto'], previsto: ['neutral', '○', 'Da pagare'],
+    ricevuto: ['ok', '✓', 'Ricevuta'], auto: ['ok', '✓', 'Ricevuta · auto'], atteso: ['neutral', '○', 'In arrivo'],
+  };
   const [cls, icon, label] = map[status] || map.previsto;
   return `<span class="pill pill-${cls}"><span aria-hidden="true">${icon}</span> ${label}</span>`;
 }

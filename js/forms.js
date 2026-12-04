@@ -3,7 +3,7 @@
  * Ognuno descrive i suoi campi e cosa fare quando premi "Salva".
  */
 import { store } from './store.js';
-import { openForm } from './ui.js';
+import { openForm, confirmDialog, toast } from './ui.js';
 import { FREQUENZE, PALETTE, TIPI_CONTO } from './schema.js';
 import { categoriesOf, subcategoriesOf, activeAccounts, scenarioNames, defaultAccount } from './calc.js';
 import { todayISO, money } from './utils.js';
@@ -15,6 +15,8 @@ const del = (sheet) => (rec) => store.remove(sheet, rec.id);
 
 // ---------------------------------------------------------------------
 export function editMovimento(record = {}) {
+  // un'entrata automatica non esiste nel foglio: aprirla significa registrarla davvero
+  if (record.auto) { const { id, auto, ...rest } = record; record = rest; }
   const isNew = !record.id;
   openForm({
     title: isNew ? 'Nuovo movimento' : 'Modifica movimento',
@@ -33,6 +35,33 @@ export function editMovimento(record = {}) {
     onSubmit: save('Movimenti'),
     onDelete: isNew ? null : del('Movimenti'),
   });
+}
+
+const fromOccurrence = (occ, date) => {
+  const p = occ.plan;
+  return { tipo: p.tipo, importo: p.importo, descrizione: p.descrizione, data: date, categoria: p.categoria,
+    sottocategoria: p.sottocategoria || '', conto: p.conto || defaultAccount(store.data), pianificataId: p.id, dataAddebito: '', note: '' };
+};
+
+/**
+ * "Segna pagate": registra in un colpo tutte le scadenze passate indicate,
+ * con l'importo previsto e la loro data. Se un importo era diverso lo
+ * correggi poi aprendo il movimento.
+ */
+export async function markAllPaid(occs) {
+  if (!occs.length) return;
+  const tot = occs.reduce((a, o) => a + o.importo, 0);
+  const ok = await confirmDialog(`Segnare come pagate ${occs.length} spese scadute per ${money(tot)} in totale? Verranno registrate con la data e l'importo previsti.`, 'Segna pagate', 'primary');
+  if (!ok) return;
+  try {
+    await store.createMany('Movimenti', occs.map((o) => fromOccurrence(o, o.date)));
+    toast(`${occs.length} spese segnate come pagate`, 'ok');
+  } catch { /* errore già mostrato */ }
+}
+
+/** "Segna ricevuta" per un'entrata futura arrivata in anticipo (modulo precompilato, data di oggi). */
+export function receiveOccurrence(occ) {
+  editMovimento(fromOccurrence(occ, todayISO()));
 }
 
 /** "Segna come pagato": crea un movimento già compilato dalla voce pianificata. */
