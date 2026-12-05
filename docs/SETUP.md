@@ -104,6 +104,7 @@ Chiunque può usare la stessa web app con il proprio foglio: ripete le parti 1, 
 |---|---|
 | *Token non valido* | Token copiato male, o rigenerato. Ricopialo da **💰 Budget App → Mostra il mio token**. |
 | *Errore di rete* / non si collega | L'URL deve finire con `/exec`. Controlla che "Chi ha accesso" sia **Chiunque**. |
+| *Lo script del tuo foglio va aggiornato* (pagina Importa) | Lo script è di una versione precedente: segui [Aggiornare lo script](IMPORT.md#aggiornare-lo-script). |
 | Ho modificato lo script ma non cambia nulla | Serve una **Nuova versione** del deployment (vedi riquadro in 2c). |
 | Date spostate di un giorno | Fuso orario del progetto Apps Script e del foglio (File → Impostazioni) su Roma. |
 | Ho scritto delle righe direttamente nel foglio | Va benissimo: premi ↻ nell'app. Le righe senza ID ricevono un ID automaticamente. |

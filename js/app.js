@@ -17,8 +17,9 @@ import * as conti from './views/conti.js';
 import * as obiettivi from './views/obiettivi.js';
 import * as previsioni from './views/previsioni.js';
 import * as impostazioni from './views/impostazioni.js';
+import * as importa from './views/importa.js';
 
-const ROUTES = { panoramica, mese, analisi, conti, obiettivi, previsioni, impostazioni };
+const ROUTES = { panoramica, mese, analisi, conti, obiettivi, previsioni, importa, impostazioni };
 const main = document.getElementById('view');
 const titleEl = document.getElementById('page-title');
 const banner = document.getElementById('banner');
@@ -32,6 +33,7 @@ function render() {
   const { name, params } = parseHash();
   const view = ROUTES[name];
   document.querySelectorAll('[data-nav]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.nav === name));
+  document.body.dataset.route = name;
   titleEl.textContent = view.title;
   document.title = `${view.title} · Budget`;
 

@@ -36,6 +36,7 @@ export function render(root, params) {
 
   root.innerHTML = `
   <div class="toolbar">${monthPickerHTML(month)}<span class="spacer"></span>
+    <a class="btn" href="#/importa">Importa estratto conto</a>
     <button class="btn btn-primary" data-new>+ Movimento</button></div>
 
   <section class="kpis">

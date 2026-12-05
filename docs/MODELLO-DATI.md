@@ -17,6 +17,7 @@ Le colonne **ID** le gestisce l'app: se scrivi una riga a mano lasciale vuote, l
 | Conto | Intesa conto corrente | nome dal foglio Conti; vuoto = primo conto Liquidità |
 | ID pianificata | `p8d2...` | collega il movimento alla scadenza che paga |
 | Note | | |
+| ID import | `imp-1x9k3a` | impronta del movimento importato da un estratto conto: evita i doppioni. Vuota per i movimenti inseriti a mano |
 
 ## Pianificate — spese ed entrate previste (una tantum o ricorrenti)
 | Colonna | Esempio | Note |
@@ -85,3 +86,19 @@ Una riga per categoria principale (*Sottocategoria* vuota) e una riga per ogni s
 
 ## Impostazioni
 Coppie chiave/valore. Per ora: `Valuta` = `EUR`.
+
+## Regole — categorie automatiche per l'import
+Usate dalla pagina **Importa**. Si provano in ordine di *Ordine*: vince la prima che corrisponde. Spiegazione completa in [IMPORT.md](IMPORT.md#3--le-regole).
+| Colonna | Esempio | Note |
+|---|---|---|
+| ID | `r7c2...` | automatico |
+| Ordine | 200 | più basso = provata prima |
+| Contiene | `esselunga \| carrefour` | alternative separate da ` \| `; `/.../` = espressione regolare |
+| Azione | Categorizza / Escludi | |
+| Categoria | Spese per la casa | |
+| Sottocategoria | Spesa alimentare | facoltativa |
+| Segno | Uscita / Entrata | vuoto = entrambe |
+| Conto | Intesa | facoltativo |
+| Nuova descrizione | Rata mutuo | facoltativa |
+| Note | | |
+| Attiva | Sì / No | |

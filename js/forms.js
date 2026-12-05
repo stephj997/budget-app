@@ -237,3 +237,30 @@ export function editCategoria(record = {}) {
     onDelete: isNew ? null : del('Categorie'),
   });
 }
+
+// ---------------------------------------------------------------------
+/** Regola di import: "se la descrizione contiene … allora categoria … (oppure escludi)". */
+export function editRegola(record = {}, { onSaved } = {}) {
+  const isNew = !record.id;
+  const maxOrd = Math.max(0, ...store.data.Regole.map((r) => Number(r.ordine) || 0).filter((n) => n < 900));
+  const allCats = () => [...new Set([...categoriesOf(store.data, 'Spesa'), ...categoriesOf(store.data, 'Entrata')])];
+  openForm({
+    title: isNew ? 'Nuova regola di import' : 'Modifica regola',
+    record: { azione: 'Categorizza', attiva: 'Sì', ordine: isNew ? Math.min(899, maxOrd + 1) : '', ...record },
+    fields: [
+      { key: 'testo', label: 'Se la descrizione contiene', required: true, full: true, placeholder: 'es. esselunga | carrefour',
+        help: 'Maiuscole e minuscole non contano. Più alternative separate da " | ". Per esperti: /espressione regolare/.' },
+      { key: 'azione', label: 'Allora', type: 'select', options: [['Categorizza', 'Assegna categoria'], ['Escludi', 'Escludi (giroconto, investimento…)']], required: true },
+      { key: 'segno', label: 'Solo per', type: 'select', options: [['Uscita', 'Uscite'], ['Entrata', 'Entrate']], help: 'Vuoto = sia uscite sia entrate' },
+      { key: 'categoria', label: 'Categoria', type: 'select', options: allCats, show: (v) => v.azione !== 'Escludi' },
+      { key: 'sottocategoria', label: 'Sottocategoria', suggest: (v) => subcategoriesOf(store.data, v.categoria), show: (v) => v.azione !== 'Escludi' },
+      { key: 'descrizione', label: 'Nuova descrizione', placeholder: 'facoltativa, es. "Rata mutuo"', show: (v) => v.azione !== 'Escludi' },
+      { key: 'conto', label: 'Solo per il conto', type: 'select', options: accountNames, help: 'Vuoto = tutti i conti' },
+      { key: 'ordine', label: 'Priorità', type: 'number', step: '1', help: 'Si prova prima la regola con il numero più basso: vince la prima che corrisponde.' },
+      { key: 'attiva', label: 'Attiva', type: 'yesno' },
+      { key: 'note', label: 'Note', full: true },
+    ],
+    onSubmit: async (vals) => { await save('Regole')(vals); onSaved?.(); },
+    onDelete: isNew ? null : async (rec) => { await del('Regole')(rec); onSaved?.(); },
+  });
+}

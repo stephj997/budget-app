@@ -3,7 +3,7 @@
  * Deve restare allineato con SCHEMA in apps-script/Code.gs.
  */
 
-export const SHEETS = ['Movimenti', 'Pianificate', 'Budget', 'Categorie', 'Conti', 'Saldi', 'Scenari', 'Obiettivi', 'Impostazioni'];
+export const SHEETS = ['Movimenti', 'Pianificate', 'Budget', 'Categorie', 'Conti', 'Saldi', 'Scenari', 'Obiettivi', 'Impostazioni', 'Regole'];
 
 export const TIPI_MOVIMENTO = ['Spesa', 'Entrata'];
 export const TIPI_CONTO = ['Liquidità', 'Risparmio'];

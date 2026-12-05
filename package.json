@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Web app di budgeting personale collegata a un Google Sheet",
   "scripts": {
-    "test": "node tests/calc.test.mjs && node tests/appsscript.test.mjs",
+    "test": "node tests/calc.test.mjs && node tests/import.test.mjs && node tests/appsscript.test.mjs",
     "start": "python3 -m http.server 8000"
   }
 }

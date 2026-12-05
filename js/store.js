@@ -40,6 +40,8 @@ export const store = {
     try {
       const data = await this.backend.getAll();
       SHEETS.forEach((s) => { this.data[s] = data[s] || []; });
+      // uno script pubblicato prima della v0.3 non conosce il foglio Regole
+      this.scriptOutdated = !('Regole' in data);
       setCurrency(this.setting('Valuta') || 'EUR');
     } catch (e) {
       this.error = e.message;
@@ -60,12 +62,12 @@ export const store = {
     return rec;
   },
 
-  /** Più righe in un colpo: compaiono subito tutte, poi si salvano una alla volta nel foglio. */
-  async createMany(sheet, records) {
+  /** Più righe in un colpo: compaiono subito tutte, poi il foglio le riceve in blocchi da 200. */
+  async createMany(sheet, records, onProgress) {
     const recs = records.map((r) => ({ id: newId(), ...r }));
     this.data[sheet].push(...recs);
     this.emit();
-    await this.sync(async () => { for (const r of recs) await this.backend.create(sheet, r); });
+    await this.sync(() => this.backend.createMany(sheet, recs, onProgress));
     return recs;
   },
 

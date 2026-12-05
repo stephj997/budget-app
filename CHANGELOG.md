@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.0 — 5 dicembre 2026 · Import degli estratti conto
+- **Nuova pagina Importa**: trascina i CSV di Revolut e gli Excel "Lista operazioni" di Intesa Sanpaolo (riconosciuti da soli) o il file di qualsiasi altra banca (scegli tu le colonne). I file sono letti nel browser.
+- **Regole** (nuova scheda del foglio): "se la descrizione contiene… allora categoria… / escludi". Vince la prima in ordine, con alternative `a | b` ed espressioni regolari `/.../`. Una cinquantina di regole generali pronte (supermercati, bollette, trasporti, abbonamenti…); si creano dalla revisione con un clic.
+- **Pulizia automatica**: giroconti fra conti propri esclusi, rimborsi Revolut sottratti dall'acquisto, interessi giornalieri sommati per mese, movimenti in sospeso rimandati, doppioni riconosciuti (colonna **ID import** + controllo su importo e data per i movimenti inseriti a mano), movimenti collegati alle scadenze pianificate (es. stipendio).
+- **Revisione**: schede Da importare / Da classificare / Esclusi / Già presenti, modifica di descrizione e categoria (estesa ai movimenti uguali), inclusione forzata.
+- **Salvataggio in blocco**: nuova azione `createMany` dell'Apps Script, una sola scrittura per centinaia di righe.
+- Nuova categoria predefinita **Trasporti**.
+- Guida: [docs/IMPORT.md](docs/IMPORT.md). ⚠️ Richiede di aggiornare l'Apps Script ([istruzioni](docs/IMPORT.md#aggiornare-lo-script)).
+
 ## v0.2.0 — 4 dicembre 2026 · Scadenze passate ed entrate
 - **Segna pagate in un clic**: in *Mese* il pulsante "✓ Segna pagate le scadute" registra tutte le spese scadute del mese; un avviso (anche in *Panoramica*) permette di segnare insieme quelle di tutti i mesi. Prima di procedere chiede conferma con numero e totale.
 - **Entrate senza "pagato"**: le entrate pianificate con data passata contano automaticamente come ricevute (stato *Ricevuta · auto*), senza scrivere nulla nel foglio. Quelle future sono *In arrivo* e si possono segnare *Ricevute* in anticipo. *Correggi* registra l'importo effettivo se diverso.

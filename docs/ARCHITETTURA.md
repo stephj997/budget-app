@@ -36,11 +36,16 @@ budget-app/
 │   ├── theme.js            tema chiaro/scuro
 │   ├── utils.js            date, importi in euro, testo sicuro
 │   ├── demo-data.js        generatore di dati finti
-│   └── views/              una pagina per file: panoramica, mese, analisi, conti, obiettivi, previsioni, impostazioni
+│   ├── import/             l'import degli estratti conto
+│   │   ├── read.js         apre CSV ed Excel (SheetJS)
+│   │   ├── profiles.js     come leggere il file di ogni banca
+│   │   ├── engine.js       regole, giroconti, doppioni, collegamento alle scadenze
+│   │   └── default-rules.js le regole generali di partenza
+│   └── views/              una pagina per file: panoramica, mese, analisi, conti, obiettivi, previsioni, importa, impostazioni
 ├── apps-script/
 │   ├── Code.gs             il backend da incollare nel foglio
 │   └── appsscript.json     impostazioni dello script (fuso orario, accesso)
-├── vendor/                 copia locale della libreria dei grafici
+├── vendor/                 copia locale delle librerie (grafici, lettura Excel)
 ├── tests/                  controlli automatici dei calcoli e dello script
 └── docs/                   questa documentazione
 ```
@@ -70,6 +75,15 @@ L'indirizzo dopo il `#` dice quale pagina mostrare: `#/mese/2026-11` apre novemb
 
 ### 8. Calcoli separati dalla grafica
 `calc.js` non sa nulla di grafici o pulsanti: riceve dati e restituisce numeri. Per questo si può controllare da solo con i test (`npm test`), e si può cambiare l'aspetto senza rischiare di sbagliare i conti.
+
+### 9. Caricare una libreria solo quando serve
+La libreria che legge gli Excel pesa circa 250 KB. Invece di caricarla all'apertura dell'app, `import/read.js` aggiunge il suo `<script>` alla pagina solo quando trascini un file `.xlsx`. Chi non importa mai non la scarica mai.
+
+### 10. L'impronta digitale dei movimenti
+Per non importare due volte lo stesso movimento, ogni riga riceve un codice calcolato da data, conto, importo e descrizione (funzione di *hash* "djb2": trasforma un testo in un numero, e testi uguali danno sempre lo stesso numero). Il codice finisce nella colonna *ID import*: al giro successivo basta confrontare i codici. Se nello stesso giorno ci sono due caffè identici, il secondo riceve un contatore in più nel calcolo e resta distinto.
+
+### 11. Una pipeline a stadi
+L'import è una catena di piccoli passaggi indipendenti: leggi, applica regole, unisci rimborsi, somma interessi, trova giroconti, filtra periodo, togli doppioni, collega scadenze, applica le tue correzioni. Ogni passaggio prende la lista e la restituisce arricchita. Le tue modifiche nella revisione non toccano i dati: sono "ritocchi" salvati a parte e riapplicati a ogni giro. Per questo puoi cambiare una regola e vedere subito la lista ricalcolata, senza perdere le correzioni. Guida completa: [IMPORT.md](IMPORT.md).
 
 ## Come vengono calcolati i numeri
 

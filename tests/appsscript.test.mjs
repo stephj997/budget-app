@@ -12,6 +12,7 @@ class Range {
   constructor(sh, r, c, nr = 1, nc = 1) { Object.assign(this, { sh, r, c, nr, nc }); }
   getValues() { return Array.from({ length: this.nr }, (_, i) => Array.from({ length: this.nc }, (_, j) => this.sh.get(this.r + i, this.c + j))); }
   setValue(v) { this.sh.set(this.r, this.c, v); return this; }
+  setValues(vals) { vals.forEach((row, i) => row.forEach((v, j) => this.sh.set(this.r + i, this.c + j, v))); return this; }
   setFontWeight() { return this; } setBackground() { return this; } setDataValidation() { return this; }
   createTextFinder(text) {
     const self = this;
@@ -67,13 +68,17 @@ const call = (body) => JSON.parse(ctx.doPost({ postData: { contents: JSON.string
 ctx.setup();
 const token = props.API_TOKEN;
 assert.ok(token && token.length === 32, 'token creato');
-assert.equal(sheets.size, 9, 'creati 9 fogli');
+assert.equal(sheets.size, 10, 'creati 10 fogli');
 
 assert.equal(call({ token: 'sbagliato', action: 'getAll' }).ok, false, 'token sbagliato rifiutato');
 assert.equal(call({ token, action: 'ping' }).name, 'Budget test');
 
 let all = call({ token, action: 'getAll' }).data;
-assert.equal(all.Categorie.length, 9, 'categorie iniziali');
+assert.equal(all.Categorie.length, 10, 'categorie iniziali');
+const { DEFAULT_RULES } = await import('../js/import/default-rules.js');
+assert.equal(all.Regole.length, DEFAULT_RULES.length, 'regole di partenza');
+assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext('DEFAULT_RULES', ctx))), DEFAULT_RULES, 'regole uguali tra app e script');
+assert.equal(all.Regole[0].testo, DEFAULT_RULES[0][1]);
 assert.equal(all.Scenari[0].nome, 'Base');
 
 const rec = call({ token, action: 'create', sheet: 'Movimenti', record: { id: 'm1', data: '2026-12-04', descrizione: 'Pizza', tipo: 'Spesa', categoria: 'Ristoranti', importo: 18.5 } }).record;
@@ -105,6 +110,13 @@ assert.ok(all.Movimenti.at(-1).id, 'ID assegnato alle righe scritte a mano');
 
 // setup ripetuto non duplica i dati
 ctx.setup();
-assert.equal(call({ token, action: 'getAll' }).data.Categorie.length, 9, 'setup idempotente');
+assert.equal(call({ token, action: 'getAll' }).data.Categorie.length, 10, 'setup idempotente');
+
+// salvataggio in blocco
+const many = Array.from({ length: 50 }, (_, i) => ({ data: '2026-12-01', descrizione: 'Riga ' + i, tipo: 'Spesa', categoria: 'Altro', importo: i + 1, idImport: 'imp-' + i }));
+assert.equal(call({ token, action: 'createMany', sheet: 'Movimenti', records: many }).count, 50);
+all = call({ token, action: 'getAll' }).data;
+const last = all.Movimenti.at(-1);
+assert.equal(last.descrizione, 'Riga 49'); assert.equal(last.idImport, 'imp-49'); assert.equal(last.importo, 50); assert.ok(last.id);
 
 console.log('✓ Apps Script: tutti i controlli superati');

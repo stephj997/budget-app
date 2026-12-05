@@ -44,6 +44,18 @@ export class RemoteBackend {
   async create(sheet, record) { return (await this.call('create', { sheet, record })).record; }
   async update(sheet, record) { return (await this.call('update', { sheet, record })).record; }
   async remove(sheet, id) { await this.call('delete', { sheet, id }); }
+  /** Molte righe con una sola richiesta. Gli script più vecchi non la conoscono: allora una alla volta. */
+  async createMany(sheet, records, onProgress = () => {}) {
+    try {
+      for (let i = 0; i < records.length; i += 200) {
+        await this.call('createMany', { sheet, records: records.slice(i, i + 200) });
+        onProgress(Math.min(records.length, i + 200), records.length);
+      }
+    } catch (e) {
+      if (!/sconosciuta/i.test(e.message)) throw e;
+      for (let i = 0; i < records.length; i++) { await this.create(sheet, records[i]); onProgress(i + 1, records.length); }
+    }
+  }
 }
 
 // ---------- motore demo: dati finti nel browser ----------
@@ -51,6 +63,7 @@ export class DemoBackend {
   constructor() {
     this.kind = 'demo';
     this.data = lsGet(LS_DEMO) || buildDemoData();
+    if (!this.data.Regole) this.data.Regole = buildDemoData().Regole; // demo salvate prima della v0.3
   }
   persist() { lsSet(LS_DEMO, this.data); }
   reset() { this.data = buildDemoData(); this.persist(); }
@@ -71,5 +84,10 @@ export class DemoBackend {
   async remove(sheet, id) {
     this.data[sheet] = (this.data[sheet] || []).filter((r) => r.id !== id);
     this.persist();
+  }
+  async createMany(sheet, records, onProgress = () => {}) {
+    (this.data[sheet] ||= []).push(...structuredClone(records));
+    this.persist();
+    onProgress(records.length, records.length);
   }
 }

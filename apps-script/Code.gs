@@ -14,6 +14,8 @@
  *
  *  Per adattare l'app: modifica SCHEMA qui sotto (nomi delle colonne)
  *  e lo stesso elenco in js/schema.js nella web app.
+ *
+ *  Versione 0.3: foglio Regole, colonna "ID import", salvataggio in blocco (createMany).
  * =====================================================================
  */
 
@@ -35,6 +37,7 @@ const SCHEMA = {
     ['conto', 'Conto', 'text'],             // nome del conto (foglio Conti)
     ['pianificataId', 'ID pianificata', 'text'],
     ['note', 'Note', 'text'],
+    ['idImport', 'ID import', 'text'],     // impronta del movimento importato da un estratto conto
   ],
   Pianificate: [
     ['id', 'ID', 'text'],
@@ -102,6 +105,19 @@ const SCHEMA = {
     ['colore', 'Colore', 'text'],
     ['note', 'Note', 'text'],
   ],
+  Regole: [                                 // regole per l'import degli estratti conto
+    ['id', 'ID', 'text'],
+    ['ordine', 'Ordine', 'number'],         // le regole si provano dalla più bassa: vince la prima che corrisponde
+    ['testo', 'Contiene', 'text'],          // "esselunga | coop" oppure /espressione regolare/
+    ['azione', 'Azione', 'text'],           // Categorizza | Escludi
+    ['categoria', 'Categoria', 'text'],
+    ['sottocategoria', 'Sottocategoria', 'text'],
+    ['segno', 'Segno', 'text'],             // Uscita | Entrata | vuoto = entrambi
+    ['conto', 'Conto', 'text'],             // vuoto = tutti i conti
+    ['descrizione', 'Nuova descrizione', 'text'],
+    ['note', 'Note', 'text'],
+    ['attiva', 'Attiva', 'text'],           // Sì | No
+  ],
   Impostazioni: [
     ['chiave', 'Chiave', 'text'],
     ['valore', 'Valore', 'text'],
@@ -109,7 +125,7 @@ const SCHEMA = {
 };
 
 // Fogli che si possono modificare dalla web app
-const WRITABLE = ['Movimenti', 'Pianificate', 'Budget', 'Categorie', 'Conti', 'Saldi', 'Scenari', 'Obiettivi'];
+const WRITABLE = ['Movimenti', 'Pianificate', 'Budget', 'Categorie', 'Conti', 'Saldi', 'Scenari', 'Obiettivi', 'Regole'];
 
 // ---------------------------------------------------------------------
 // 2. DATI INIZIALI — creati solo se il foglio è vuoto
@@ -123,8 +139,39 @@ const DEFAULT_CATEGORIES = [
   ['Spesa', 'Servizi', '#ee7fac'],
   ['Spesa', 'Bonifici e trasferimenti', '#008a17'],
   ['Spesa', 'Altro', '#6a4ce2'],
+  ['Spesa', 'Trasporti', '#ec4647'],
   ['Entrata', 'Stipendio', '#257de0'],
   ['Entrata', 'Altre entrate', '#00b894'],
+];
+
+/**
+ * Regole di partenza per l'import (negozi e servizi italiani comuni).
+ * [ordine, contiene, azione, categoria, sottocategoria, segno, nuova descrizione, note]
+ * Stesso elenco di js/import/default-rules.js nella web app.
+ */
+const DEFAULT_RULES = [
+  [100, "to instant access savings | from instant access savings | to investment account | to pocket | from pocket", "Escludi", "", "", "", "", "Spostamenti tra conti Revolut"],
+  [110, "net interest paid | interessi creditori", "Categorizza", "Altre entrate", "Interessi", "Entrata", "Interessi", ""],
+  [120, "stipendio", "Categorizza", "Stipendio", "", "Entrata", "", ""],
+  [130, "cedole | dividend", "Categorizza", "Altre entrate", "Dividendi e cedole", "Entrata", "", ""],
+  [140, "imposta di bollo | commissione | canone mensile | plan fee", "Categorizza", "Servizi", "Banca e commissioni", "Uscita", "", ""],
+  [150, "plan termination refund", "Categorizza", "Altre entrate", "Rimborsi", "Entrata", "", ""],
+  [200, "esselunga | carrefour | /\\bcoop\\b/ | conad | lidl | /^pam\\b/ | eurospin | penny | /\\baldi\\b/ | iperal | naturasi | bennet | tigros | unes | il gigante", "Categorizza", "Spese per la casa", "Spesa alimentare", "Uscita", "", ""],
+  [210, "ikea | leroy merlin | tecnomat | kasanova | bricoman | brico center | /\\bobi\\b/ | maisons du monde | jysk | euronics | unieuro | mediaworld", "Categorizza", "Spese per la casa", "Arredamento e casa", "Uscita", "", ""],
+  [220, "enel energia | edison | octopus | a2a | iren | hera | sorgenia | eni plenitude | fastweb | /\\btim\\b.*fibra/ | condominio", "Categorizza", "Spese per la casa", "Bollette", "Uscita", "", ""],
+  [230, "vodafone | iliad | windtre | wind tre | kena mobile | ho. mobile | lycamobile | /^tim$/ | very mobile", "Categorizza", "Servizi", "Telefono", "Uscita", "", ""],
+  [240, "youtube | netflix | spotify | disney | prime video | amazon prime | icloud | apple.com | nintendo | steam | playstation | xbox | instant gaming | audible | chatgpt | openai", "Categorizza", "Servizi", "Abbonamenti e app", "Uscita", "", ""],
+  [250, "trenitalia | italo | trenord | atm - azienda | gruppo torinese | autostrade | telepass | satap | serravalle | brebemi | teem | free2move | share now | uber | free now | taxi | movesion | evway | ionity | be charge | enel x | ip italiana | tamoil | q8 | easypark | parcheggi | /\\bpedaggi/", "Categorizza", "Trasporti", "", "Uscita", "", ""],
+  [260, "mcdonald | burger king | kfc | glovo | deliveroo | just eat | starbucks | piadineria | autogrill | poke | sushi | pizzeria | ristorante | trattoria | osteria | /\\bbar\\b/ | gelateri | caffe | caffè | /\\bcafe\\b/ | hot pot | kebab | kebap", "Categorizza", "Ristoranti", "", "Uscita", "", ""],
+  [270, "amazon | zalando | zara | h&m | uniqlo | decathlon | nike | adidas | intimissimi | calzedonia | feltrinelli | mondadori | primark | sephora | douglas | vinted", "Categorizza", "Shopping", "", "Uscita", "", ""],
+  [280, "booking.com | airbnb | trip.com | ctrip | ryanair | easyjet | wizz | ita airways | lufthansa | getyourguide | expedia | msc cruises | gotogate | hotel | /\\bvisas?\\b/", "Categorizza", "Viaggi", "", "Uscita", "", ""],
+  [290, "farmacia | pharmacy | boots | ottica | grandvision | centro diagnostico | /\\bdott\\b/ | dentist | medic", "Categorizza", "Altro", "Salute", "Uscita", "", ""],
+  [300, "ticketone | ticketmaster | cinema | museum | museo | teatro | fondazione", "Categorizza", "Altro", "Tempo libero", "Uscita", "", ""],
+  [310, "f24 | agenzia delle entrate | pagopa | comune di", "Categorizza", "Altro", "Tasse e multe", "Uscita", "", ""],
+  [320, "poste italiane | spid", "Categorizza", "Servizi", "Pratiche e spedizioni", "Uscita", "", ""],
+  [330, "lavanderia | tintoria", "Categorizza", "Servizi", "Lavanderia", "Uscita", "", ""],
+  [900, "transfer from | payment from | top-up by | apple pay deposit | bonifico disposto da", "Categorizza", "Altre entrate", "", "Entrata", "", "Bonifici ricevuti: controlla se sono rimborsi"],
+  [910, "/^(transfer )?to / | bonifico disposto a favore", "Categorizza", "Bonifici e trasferimenti", "", "Uscita", "", ""]
 ];
 
 // ---------------------------------------------------------------------
@@ -187,6 +234,12 @@ function seedIfEmpty_(ss) {
   if (sc.getLastRow() < 2) {
     appendRecord_('Scenari', { id: newId_(), nome: 'Base', descrizione: 'Scenario di riferimento', orizzonte: 24, includiBudget: 'Sì', colore: '#257de0', principale: 'Sì' });
   }
+  const reg = ss.getSheetByName('Regole');
+  if (reg.getLastRow() < 2) {
+    appendRecords_('Regole', DEFAULT_RULES.map(function (r) {
+      return { ordine: r[0], testo: r[1], azione: r[2], categoria: r[3], sottocategoria: r[4], segno: r[5], descrizione: r[6], note: r[7], attiva: 'Sì' };
+    }));
+  }
   const imp = ss.getSheetByName('Impostazioni');
   if (imp.getLastRow() < 2) {
     appendRecord_('Impostazioni', { chiave: 'Valuta', valore: 'EUR' });
@@ -205,6 +258,9 @@ function addValidation_(ss) {
     ['Conti', 'attivo', ['Sì', 'No']],
     ['Scenari', 'includiBudget', ['Sì', 'No']],
     ['Scenari', 'principale', ['Sì', 'No']],
+    ['Regole', 'azione', ['Categorizza', 'Escludi']],
+    ['Regole', 'segno', ['Uscita', 'Entrata']],
+    ['Regole', 'attiva', ['Sì', 'No']],
   ];
   rules.forEach(function (r) {
     const sh = ss.getSheetByName(r[0]);
@@ -269,6 +325,9 @@ function doPost(e) {
       case 'create':
         checkSheet_(req.sheet);
         return withLock_(function () { return { ok: true, record: appendRecord_(req.sheet, req.record) }; });
+      case 'createMany':
+        checkSheet_(req.sheet);
+        return withLock_(function () { return { ok: true, count: appendRecords_(req.sheet, req.records || []).length }; });
       case 'update':
         checkSheet_(req.sheet);
         return withLock_(function () { return { ok: true, record: updateRecord_(req.sheet, req.record) }; });
@@ -348,6 +407,26 @@ function appendRecord_(name, record) {
   });
   sh.appendRow(row);
   return record;
+}
+
+/** Molte righe in una sola scrittura: 500 movimenti in un paio di secondi invece di minuti. */
+function appendRecords_(name, records) {
+  if (!records.length) return records;
+  const sh = SpreadsheetApp.getActive().getSheetByName(name);
+  const map = headerMap_(sh);
+  const width = sh.getLastColumn();
+  const hasId = SCHEMA[name][0][0] === 'id';
+  const rows = records.map(function (record) {
+    if (hasId && !record.id) record.id = newId_();
+    const row = new Array(width).fill('');
+    SCHEMA[name].forEach(function (c) {
+      const col = map[c[1]];
+      if (col && c[0] in record) row[col - 1] = toCell_(record[c[0]], c[2]);
+    });
+    return row;
+  });
+  sh.getRange(sh.getLastRow() + 1, 1, rows.length, width).setValues(rows);
+  return records;
 }
 
 function updateRecord_(name, record) {

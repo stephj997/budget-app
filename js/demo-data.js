@@ -4,6 +4,7 @@
  * sono sempre gli stessi a ogni caricamento.
  */
 import { addMonths, dateInMonth, daysInMonth, thisMonth, todayISO, monthRange, newId } from './utils.js';
+import { defaultRuleRecords } from './import/default-rules.js';
 
 function rng(seed) { // mulberry32
   return () => {
@@ -26,7 +27,7 @@ export function buildDemoData() {
   const Categorie = [
     ['Spesa', 'Spese per la casa', '#257de0'], ['Spesa', 'Ristoranti', '#f47230'], ['Spesa', 'Shopping', '#00b894'],
     ['Spesa', 'Viaggi', '#f2a600'], ['Spesa', 'Servizi', '#ee7fac'], ['Spesa', 'Bonifici e trasferimenti', '#008a17'],
-    ['Spesa', 'Altro', '#6a4ce2'], ['Entrata', 'Stipendio', '#257de0'], ['Entrata', 'Altre entrate', '#00b894'],
+    ['Spesa', 'Altro', '#6a4ce2'], ['Spesa', 'Trasporti', '#ec4647'], ['Entrata', 'Stipendio', '#257de0'], ['Entrata', 'Altre entrate', '#00b894'],
   ].map(([tipo, categoria, colore], i) => ({ id: newId(), tipo, categoria, sottocategoria: '', colore, ordine: i + 1 }));
   [['Spese per la casa', 'Affitto'], ['Spese per la casa', 'Spesa alimentare'], ['Servizi', 'Bollette'], ['Servizi', 'Abbonamenti']]
     .forEach(([categoria, sottocategoria]) => Categorie.push({ id: newId(), tipo: 'Spesa', categoria, sottocategoria, colore: '', ordine: '' }));
@@ -120,5 +121,6 @@ export function buildDemoData() {
     { id: newId(), nome: 'Viaggio in Giappone', importo: 3500, accantonato: 1200, dataObiettivo: `${y + 1}-04-01`, colore: '#f2a600', note: '' },
   ];
 
-  return { Movimenti, Pianificate, Budget, Categorie, Conti, Saldi, Scenari, Obiettivi, Impostazioni: [{ chiave: 'Valuta', valore: 'EUR' }] };
+  const Regole = defaultRuleRecords().map((r) => ({ id: newId(), ...r, conto: '', attiva: 'Sì' }));
+  return { Movimenti, Pianificate, Budget, Categorie, Conti, Saldi, Scenari, Obiettivi, Regole, Impostazioni: [{ chiave: 'Valuta', valore: 'EUR' }] };
 }

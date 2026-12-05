@@ -48,6 +48,11 @@ export function render(root) {
     </article>
 
     <article class="card">
+      <header class="card-head"><div><h2>Import estratti conto</h2><p class="muted">Carica i CSV/Excel della banca e gestisci le regole di categorizzazione.</p></div></header>
+      <a class="btn" href="#/importa">Apri Importa →</a>
+    </article>
+
+    <article class="card">
       <header class="card-head"><div><h2>Aspetto</h2></div></header>
       <div class="segmented" role="radiogroup" aria-label="Tema">${[['auto', 'Automatico'], ['light', 'Chiaro'], ['dark', 'Scuro']]
         .map(([v, l]) => `<button data-theme-pref="${v}" aria-pressed="${getThemePref() === v}">${l}</button>`).join('')}</div>
