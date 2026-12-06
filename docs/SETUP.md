@@ -45,7 +45,7 @@ Non serve creare le schede: le crea lo script da solo.
 3. In basso nell'editor si apre il **Registro di esecuzione**: contiene "Foglio pronto ✅" e il tuo **token segreto** (32 caratteri). Copialo e tienilo da parte.
    *Se lo perdi: ricarica la scheda del foglio, compare il menu **💰 Budget App** → **Mostra il mio token**.*
 
-Ora il foglio contiene le schede: Movimenti, Pianificate, Budget, Categorie, Conti, Saldi, Scenari, Obiettivi, Impostazioni.
+Ora il foglio contiene le schede: Movimenti, Pianificate, Budget, Categorie, Conti, Saldi, Scenari, Obiettivi, Impostazioni, Regole (le regole per l'import degli estratti conto).
 
 ### 2c. Pubblica lo script come "app web"
 
@@ -92,6 +92,7 @@ Il collegamento resta salvato in quel browser. Su ogni altro dispositivo (iPhone
 2. **Previsioni → + Voce pianificata**: stipendio, affitto, bollette, abbonamenti, assicurazioni.
 3. **Mese → + Budget**: un tetto mensile per le categorie variabili (Ristoranti, Shopping…).
 4. Registra le spese con il pulsante **+**. Quando arriva una scadenza, usa **Segna pagato**.
+   *Oppure scarica gli estratti conto e caricali in **Importa**: vedi [Importare gli estratti conto](IMPORT.md).*
 5. Una volta al mese aggiorna i saldi dei conti (**Conti → Aggiorna saldo**): è il "punto fermo" da cui partono i calcoli.
 
 ## Usarla con un altro account Google
